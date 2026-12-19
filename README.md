@@ -1,18 +1,70 @@
 # music-genre-classification
 
-Music genre classification using audio features and Machine Learning algorithms.
+Music genre classification using audio spectrograms and Machine Learning algorithms.
+
+## Project Description
+
+This project classifies music tracks by genre. Each audio file is turned into numerical features, most of them computed from a spectrogram (STFT or mel spectrogram). Classical Machine Learning models then learn to predict the genre from these features.
+
+Pipeline: Audio → Spectrogram → Feature extraction → Machine Learning → Predicted genre.
+
+## Objectives
+
+- Explore the GTZAN audio data (waveforms and mel spectrograms).
+- Extract numerical features from the audio.
+- Train and compare KNN, SVM and Random Forest.
+- Keep the best model and evaluate it on unseen songs.
+- Predict the genre of a new audio file (planned).
+
+## Technologies
+
+- Python
+- Librosa (audio loading, spectrograms, feature extraction)
+- NumPy, Pandas, SciPy
+- Scikit-learn (Pipeline, StandardScaler, KNN, SVM, Random Forest)
+- Matplotlib, Seaborn
+- Joblib (saving the model)
+- Jupyter Notebook
+
+Only classical Machine Learning is used. No Deep Learning, CNN, TensorFlow or PyTorch.
+
+## Dataset
+
+[GTZAN Music Genre Dataset](https://www.kaggle.com/datasets/andradaolteanu/gtzan-dataset-music-genre-classification): 1,000 audio files of about 30 seconds, 100 per genre.
+
+One file is corrupted (`jazz/jazz.00054.wav`, a known GTZAN issue) and is skipped, so the working dataset has **999 songs** (99 jazz, 100 for each other genre).
+
+The audio is not tracked by Git. Download it and place it in `dataset/genres_original/`.
+
+## Music Genres
+
+Blues, Classical, Country, Disco, Hip-hop, Jazz, Metal, Pop, Reggae, Rock.
+
+## Features
+
+`src/features.py` extracts 44 features per song (audio loaded at 22,050 Hz):
+
+- 13 MFCC means + 13 MFCC standard deviations
+- 12 chroma means
+- Spectral centroid, bandwidth and rolloff (means)
+- RMS energy (mean), computed from an STFT spectrogram
+- Tempo (a rough estimate, it can be half or double the real value)
+- Zero-crossing rate (mean), computed from the waveform, not from a spectrogram
 
 ## Project structure
 
 ```
 .
-├── src/                # Source code
-├── notebooks/          # Jupyter notebooks
+├── src/
+│   ├── features.py     # Feature extraction -> dataset/features.csv
+│   └── train.py        # Model comparison and training
+├── notebooks/
+│   └── 01_exploration.ipynb
 ├── results/
 │   ├── figures/        # Plots
 │   ├── metrics/        # Evaluation results
 │   └── models/         # Trained models (not tracked)
-├── dataset/            # Audio data (not tracked, create locally)
+├── dataset/            # Audio data and features.csv (not tracked, create locally)
 └── requirements.txt    # Python dependencies
 ```
 
@@ -30,9 +82,53 @@ On macOS or Linux, activate with `source venv/bin/activate`.
 
 ## Usage
 
+Run all commands from the project root, with the virtual environment active.
+
+1. Extract the features (creates `dataset/features.csv`):
+
 ```powershell
-jupyter notebook
+python src/features.py
 ```
+
+2. Train and compare the models (prints the scores and saves the best model in `results/models/best_model.joblib`):
+
+```powershell
+python src/train.py
+```
+
+To explore the data, run `jupyter notebook`.
+
+## Method
+
+- The data is split 80% train / 20% test, stratified by genre.
+- KNN, SVM (RBF kernel) and Random Forest are compared with 5-fold stratified cross-validation on the train set only.
+- Each model is a Pipeline (`StandardScaler` + model), so the scaling is fitted only on the training part of each fold, which avoids data leakage.
+- The best model is fitted on the full train set and tested once on the test set.
+
+## Results
+
+| Model | CV accuracy (mean ± std) |
+|---|---|
+| KNN (k=5) | 0.658 ± 0.049 |
+| SVM (RBF) | **0.736 ± 0.042** |
+| Random Forest (100 trees) | 0.666 ± 0.047 |
+
+Best model: **SVM**, with **0.705 accuracy on the test set** (200 unseen songs). Random guessing would give 0.10. All models use default parameters, with no tuning yet.
+
+## Project Status
+
+In Progress
+
+- [x] Project setup
+- [x] Data exploration
+- [x] Feature extraction
+- [x] Model training and comparison
+- [ ] Detailed evaluation (confusion matrix, per-genre scores)
+- [ ] Prediction on a new audio file
+
+## Author
+
+Amine Haifi
 
 ## License
 
