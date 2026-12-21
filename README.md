@@ -13,7 +13,7 @@ Pipeline: Audio → Spectrogram → Feature extraction → Machine Learning → 
 - Explore the GTZAN audio data (waveforms and mel spectrograms).
 - Extract numerical features from the audio.
 - Train and compare KNN, SVM and Random Forest.
-- Keep the best model and evaluate it on unseen songs.
+- Keep the best model and evaluate it on unseen songs (metrics and confusion matrix).
 - Predict the genre of a new audio file (planned).
 
 ## Technologies
@@ -21,7 +21,7 @@ Pipeline: Audio → Spectrogram → Feature extraction → Machine Learning → 
 - Python
 - Librosa (audio loading, spectrograms, feature extraction)
 - NumPy, Pandas, SciPy
-- Scikit-learn (Pipeline, StandardScaler, KNN, SVM, Random Forest)
+- Scikit-learn (Pipeline, StandardScaler, KNN, SVM, Random Forest, metrics)
 - Matplotlib, Seaborn
 - Joblib (saving the model)
 - Jupyter Notebook
@@ -57,12 +57,13 @@ Blues, Classical, Country, Disco, Hip-hop, Jazz, Metal, Pop, Reggae, Rock.
 .
 ├── src/
 │   ├── features.py     # Feature extraction -> dataset/features.csv
-│   └── train.py        # Model comparison and training
+│   ├── train.py        # Model comparison and training
+│   └── evaluate.py     # Test metrics and confusion matrix
 ├── notebooks/
 │   └── 01_exploration.ipynb
 ├── results/
-│   ├── figures/        # Plots
-│   ├── metrics/        # Evaluation results
+│   ├── figures/        # Plots (spectrograms, confusion matrix)
+│   ├── metrics/        # Evaluation results (classification report)
 │   └── models/         # Trained models (not tracked)
 ├── dataset/            # Audio data and features.csv (not tracked, create locally)
 └── requirements.txt    # Python dependencies
@@ -96,16 +97,25 @@ python src/features.py
 python src/train.py
 ```
 
+3. Evaluate the best model on the test set (saves the metrics in `results/metrics/` and the confusion matrix in `results/figures/`):
+
+```powershell
+python src/evaluate.py
+```
+
 To explore the data, run `jupyter notebook`.
 
 ## Method
 
-- The data is split 80% train / 20% test, stratified by genre.
+- The data is split 80% train / 20% test, stratified by genre (`random_state=42`).
 - KNN, SVM (RBF kernel) and Random Forest are compared with 5-fold stratified cross-validation on the train set only.
 - Each model is a Pipeline (`StandardScaler` + model), so the scaling is fitted only on the training part of each fold, which avoids data leakage.
 - The best model is fitted on the full train set and tested once on the test set.
+- `src/evaluate.py` reuses the same split, so the 200 test songs are never seen during training. It computes precision, recall and F1-score per genre and draws the confusion matrix.
 
 ## Results
+
+### Model comparison
 
 | Model | CV accuracy (mean ± std) |
 |---|---|
@@ -115,6 +125,38 @@ To explore the data, run `jupyter notebook`.
 
 Best model: **SVM**, with **0.705 accuracy on the test set** (200 unseen songs). Random guessing would give 0.10. All models use default parameters, with no tuning yet.
 
+### Evaluation on the test set
+
+Per-genre scores of the SVM on the 200 unseen songs (20 per genre):
+
+| Genre | Precision | Recall | F1-score |
+|---|---|---|---|
+| blues | 0.59 | 0.65 | 0.62 |
+| classical | 1.00 | 0.95 | 0.97 |
+| country | 0.62 | 0.65 | 0.63 |
+| disco | 0.48 | 0.50 | 0.49 |
+| hiphop | 0.57 | 0.60 | 0.59 |
+| jazz | 0.73 | 0.95 | 0.83 |
+| metal | 0.88 | 0.70 | 0.78 |
+| pop | 0.81 | 0.85 | 0.83 |
+| reggae | 0.70 | 0.70 | 0.70 |
+| rock | 0.77 | 0.50 | 0.61 |
+| **macro avg** | **0.71** | **0.70** | **0.70** |
+
+Overall accuracy: **0.705**.
+
+![Confusion matrix](results/figures/confusion_matrix.png)
+
+Main observations:
+
+- Classical is almost perfect (F1 0.97).
+- Disco and hiphop are the hardest genres. 5 disco songs are predicted as hiphop and 5 hiphop songs as disco.
+- Rock has the lowest recall (0.50), and its errors are spread over many genres.
+- Jazz has a high recall (0.95) but a lower precision (0.73): some songs from other genres are wrongly predicted as jazz.
+- With only 20 test songs per genre, small differences between genres are not reliable.
+
+The full report is in `results/metrics/`.
+
 ## Project Status
 
 In Progress
@@ -123,7 +165,7 @@ In Progress
 - [x] Data exploration
 - [x] Feature extraction
 - [x] Model training and comparison
-- [ ] Detailed evaluation (confusion matrix, per-genre scores)
+- [x] Detailed evaluation (confusion matrix, per-genre scores)
 - [ ] Prediction on a new audio file
 
 ## Author
