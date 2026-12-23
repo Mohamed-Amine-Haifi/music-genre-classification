@@ -37,34 +37,34 @@ def extract_features(file_path):
     return row
 
 
-dataset_folder = "dataset/genres_original"
-all_rows = []
+if __name__ == "__main__":
+    dataset_folder = "dataset/genres_original"
+    all_rows = []
 
-for genre in sorted(os.listdir(dataset_folder)):
-    genre_folder = os.path.join(dataset_folder, genre)
+    for genre in sorted(os.listdir(dataset_folder)):
+        genre_folder = os.path.join(dataset_folder, genre)
 
-    for file_name in sorted(os.listdir(genre_folder)):
-        file_path = os.path.join(genre_folder, file_name)
+        for file_name in sorted(os.listdir(genre_folder)):
+            file_path = os.path.join(genre_folder, file_name)
 
-        try:
-            row = extract_features(file_path)
-        except Exception as error:
-            warnings.warn(f"Skipped {file_path}: {error}")
-            continue
+            try:
+                row = extract_features(file_path)
+            except Exception as error:
+                warnings.warn(f"Skipped {file_path}: {error}")
+                continue
 
-        row["genre"] = genre
-        row["file_name"] = file_name
-        all_rows.append(row)
+            row["genre"] = genre
+            row["file_name"] = file_name
+            all_rows.append(row)
 
-    print("Done:", genre, "-", len(all_rows), "files so far")
+        print("Done:", genre, "-", len(all_rows), "files so far")
 
-df = pd.DataFrame(all_rows)
-df.to_csv("dataset/features.csv", index=False)
+    df = pd.DataFrame(all_rows)
+    df.to_csv("dataset/features.csv", index=False)
 
-print("Shape:", df.shape)
-print("Missing values:", df.isna().sum().sum())
+    print("Shape:", df.shape)
+    print("Missing values:", df.isna().sum().sum())
 
-
-df = pd.read_csv("dataset/features.csv")
-print(df["genre"].value_counts())
-print(df[["mfcc1_mean", "tempo", "zcr_mean"]].describe())
+    df = pd.read_csv("dataset/features.csv")
+    print(df["genre"].value_counts())
+    print(df[["mfcc1_mean", "tempo", "zcr_mean"]].describe())
