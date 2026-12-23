@@ -14,7 +14,7 @@ Pipeline: Audio → Spectrogram → Feature extraction → Machine Learning → 
 - Extract numerical features from the audio.
 - Train and compare KNN, SVM and Random Forest.
 - Keep the best model and evaluate it on unseen songs (metrics and confusion matrix).
-- Predict the genre of a new audio file (planned).
+- Predict the genre of a new audio file.
 
 ## Technologies
 
@@ -58,7 +58,8 @@ Blues, Classical, Country, Disco, Hip-hop, Jazz, Metal, Pop, Reggae, Rock.
 ├── src/
 │   ├── features.py     # Feature extraction -> dataset/features.csv
 │   ├── train.py        # Model comparison and training
-│   └── evaluate.py     # Test metrics and confusion matrix
+│   ├── evaluate.py     # Test metrics and confusion matrix
+│   └── predict.py      # Genre prediction for one audio file
 ├── notebooks/
 │   └── 01_exploration.ipynb
 ├── results/
@@ -102,6 +103,14 @@ python src/train.py
 ```powershell
 python src/evaluate.py
 ```
+
+4. Predict the genre of an audio file (run `src/train.py` first, so the model exists):
+
+```powershell
+python src/predict.py path/to/song.wav
+```
+
+Put the path in quotes if it contains spaces. The script prints the predicted genre and a top 3 ranking. The model only knows the 10 GTZAN genres and can be wrong. It was trained on 30-second clips, so results on full songs may be less reliable.
 
 To explore the data, run `jupyter notebook`.
 
@@ -166,7 +175,7 @@ In Progress
 - [x] Feature extraction
 - [x] Model training and comparison
 - [x] Detailed evaluation (confusion matrix, per-genre scores)
-- [ ] Prediction on a new audio file
+- [x] Prediction on a new audio file
 
 ## Author
 
