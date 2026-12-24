@@ -51,6 +51,24 @@ Blues, Classical, Country, Disco, Hip-hop, Jazz, Metal, Pop, Reggae, Rock.
 - Tempo (a rough estimate, it can be half or double the real value)
 - Zero-crossing rate (mean), computed from the waveform, not from a spectrogram
 
+## Predict from the microphone
+
+```powershell
+python src/predict_mic.py
+```
+
+Start a song near the PC, then press Enter. The script records 30 seconds, saves it in `dataset/mic_recording.wav` and prints the predicted genre and a top 3. The scores are not probabilities. When two or more genres have the same number of votes, the predicted genre can differ from the first one in the top 3.
+
+A small test with a phone speaker (one run per song):
+
+| Song | Real genre | Predicted |
+|---|---|---|
+| Vivaldi, "Spring" | classical | classical |
+| Michael Jackson, "Billie Jean" | pop | disco |
+| Metallica, "Enter Sandman" | metal | rock |
+
+The model was trained on GTZAN files, so noise, the phone speaker and the PC microphone can reduce accuracy.
+
 ## Project structure
 
 ```
