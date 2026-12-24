@@ -24,6 +24,7 @@ Pipeline: Audio → Spectrogram → Feature extraction → Machine Learning → 
 - Scikit-learn (Pipeline, StandardScaler, KNN, SVM, Random Forest, metrics)
 - Matplotlib, Seaborn
 - Joblib (saving the model)
+- Sounddevice (microphone recording)
 - Jupyter Notebook
 
 Only classical Machine Learning is used. No Deep Learning, CNN, TensorFlow or PyTorch.
@@ -32,9 +33,33 @@ Only classical Machine Learning is used. No Deep Learning, CNN, TensorFlow or Py
 
 [GTZAN Music Genre Dataset](https://www.kaggle.com/datasets/andradaolteanu/gtzan-dataset-music-genre-classification): 1,000 audio files of about 30 seconds, 100 per genre.
 
-One file is corrupted (`jazz/jazz.00054.wav`, a known GTZAN issue) and is skipped, so the working dataset has **999 songs** (99 jazz, 100 for each other genre).
+The audio is not tracked by Git, so you have to download it:
 
-The audio is not tracked by Git. Download it and place it in `dataset/genres_original/`.
+1. Open the link above, sign in to Kaggle and click **Download**.
+2. Extract the ZIP file.
+3. Inside the extracted `Data` folder, copy the `genres_original` folder into a folder named `dataset` at the project root (create `dataset` if it does not exist).
+
+The result must look like this:
+
+```
+music-genre-classification/
+└── dataset/
+    └── genres_original/
+        ├── blues/
+        │   ├── blues.00000.wav
+        │   └── ...
+        ├── classical/
+        ├── country/
+        ├── disco/
+        ├── hiphop/
+        ├── jazz/
+        ├── metal/
+        ├── pop/
+        ├── reggae/
+        └── rock/
+```
+
+One file is corrupted (`jazz/jazz.00054.wav`, a known GTZAN issue) and is skipped, so the working dataset has **999 songs** (99 jazz, 100 for each other genre).
 
 ## Music Genres
 
@@ -69,6 +94,16 @@ A small test with a phone speaker (one run per song):
 
 The model was trained on GTZAN files, so noise, the phone speaker and the PC microphone can reduce accuracy.
 
+
+## Limitations
+
+- The model only knows the 10 GTZAN genres. Any other music is still classified as one of them.
+- GTZAN has known problems: duplicate tracks, repeated artists and some wrong labels. With a random split, similar songs can be in both train and test, so the 0.705 accuracy may be optimistic.
+- The model was trained on 30-second clips, so results on full songs may be less reliable.
+- With the microphone, noise, the phone speaker and the PC microphone can reduce accuracy.
+- Each feature is summarized over the whole clip (mean or standard deviation), so the order of sounds in time is lost.
+- The models use default parameters, with no tuning.
+
 ## Project structure
 
 ```
@@ -77,7 +112,8 @@ The model was trained on GTZAN files, so noise, the phone speaker and the PC mic
 │   ├── features.py     # Feature extraction -> dataset/features.csv
 │   ├── train.py        # Model comparison and training
 │   ├── evaluate.py     # Test metrics and confusion matrix
-│   └── predict.py      # Genre prediction for one audio file
+│   ├── predict.py      # Genre prediction for one audio file
+│   └── predict_mic.py  # Genre prediction from the microphone
 ├── notebooks/
 │   └── 01_exploration.ipynb
 ├── results/
@@ -85,24 +121,36 @@ The model was trained on GTZAN files, so noise, the phone speaker and the PC mic
 │   ├── metrics/        # Evaluation results (classification report)
 │   └── models/         # Trained models (not tracked)
 ├── dataset/            # Audio data and features.csv (not tracked, create locally)
-└── requirements.txt    # Python dependencies
+├── requirements.txt    # Python dependencies
+├── LICENSE
+└── README.md
 ```
 
 ## Setup (Windows PowerShell)
 
+You need [Git](https://git-scm.com/downloads) and [Python](https://www.python.org/downloads/). The project was developed with Python 3.15.0.
+
 ```powershell
-git clone <repository-url>
+git clone https://github.com/Mohamed-Amine-Haifi/music-genre-classification.git
 cd music-genre-classification
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
+If PowerShell blocks the activation script, run this command, then activate again:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+```
+
+It only applies to the current terminal window.
+
 On macOS or Linux, activate with `source venv/bin/activate`.
 
 ## Usage
 
-Run all commands from the project root, with the virtual environment active.
+Run all commands from the project root, with the virtual environment active. Follow the steps in order.
 
 1. Extract the features (creates `dataset/features.csv`):
 
@@ -122,15 +170,33 @@ python src/train.py
 python src/evaluate.py
 ```
 
-4. Predict the genre of an audio file (run `src/train.py` first, so the model exists):
+4. Predict the genre of an audio file:
 
 ```powershell
-python src/predict.py path/to/song.wav
+python src/predict.py "path/to/song.wav"
 ```
 
-Put the path in quotes if it contains spaces. The script prints the predicted genre and a top 3 ranking. The model only knows the 10 GTZAN genres and can be wrong. It was trained on 30-second clips, so results on full songs may be less reliable.
+The script prints the predicted genre and a top 3 ranking. The scores are not probabilities.
 
-To explore the data, run `jupyter notebook`.
+5. Predict the genre from the microphone:
+
+```powershell
+python src/predict_mic.py
+```
+
+Start a song near the PC, then press Enter. The script records 30 seconds, saves it in `dataset/mic_recording.wav` and prints the predicted genre and a top 3. When two or more genres have the same number of votes, the predicted genre can differ from the first one in the top 3.
+
+A small test with a phone speaker (one run per song):
+
+| Song | Real genre | Predicted |
+|---|---|---|
+| Vivaldi, "Spring" | classical | classical |
+| Michael Jackson, "Billie Jean" | pop | disco |
+| Metallica, "Enter Sandman" | metal | rock |
+
+### Exploration notebook (optional)
+
+Run `jupyter notebook`, then open `notebooks/01_exploration.ipynb` to see the waveforms and mel spectrograms.
 
 ## Method
 
@@ -186,7 +252,7 @@ The full report is in `results/metrics/`.
 
 ## Project Status
 
-In Progress
+Completed
 
 - [x] Project setup
 - [x] Data exploration
@@ -194,6 +260,8 @@ In Progress
 - [x] Model training and comparison
 - [x] Detailed evaluation (confusion matrix, per-genre scores)
 - [x] Prediction on a new audio file
+- [x] Prediction from the microphone
+- [x] Documentation
 
 ## Author
 
